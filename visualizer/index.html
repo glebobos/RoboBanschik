@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RoboBanschik — Паровозик 4-4-4 поперёк тела с разгибом локтей до −108°</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #0b1120;
+      --content: #111827;
+      --card: #161f33;
+      --card-border: #26324d;
+      --border: #2e3b59;
+      --foreground: #f1f5f9;
+      --muted-foreground: #94a3b8;
+      --primary: #0ea5e9;
+      --primary-foreground: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-3 sm:p-5 m-0 select-none">
+  <div class="max-w-7xl mx-auto space-y-3">
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">RoboBanschik • Паровозик «4-4-4» поперёк тела + полный разгиб локтей (до −108°)</h1>
+          <p class="text-xs text-[var(--muted-foreground)]">Вблизи (4 такта) → По центру (4 такта) → С краю (4 такта) на одном уровне Z = 105 мм за счёт выноса оси O₀ и глубокого разгиба локтей</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <span id="badgeZone" class="px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--content)] font-bold">Зона: 1. ВБЛИЗИ (Такт 1/4)</span>
+          <span id="badgeStrikeY" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--content)]">Вылет Y: 241 мм</span>
+          <span id="badgeWristZ" class="px-2 py-1 rounded-md border border-[var(--border)] bg-[var(--content)]">Уровень Z: 105 мм</span>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--card-border)]">
+        <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5">
+          <span class="text-xs text-[var(--muted-foreground)] mr-1">Алгоритм:</span>
+          <button data-mode="parovozik_444" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">▶ Паровозик 4-4-4 (поперёк)</button>
+          <button data-mode="parovozik_fixed" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">▶ Паровозик (на месте)</button>
+          <button data-mode="one_point" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">▶ Удары в 1 точку (X=0)</button>
+          <button data-mode="steam_scoop" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">▶ Пар сверху (+124°)</button>
+          <button data-mode="manual" class="mode-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">⏸ Ручной</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5">
+          <span class="text-xs text-[var(--muted-foreground)] mr-1">Вид:</span>
+          <button data-view="3d" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">3D Изометрия</button>
+          <button data-view="side" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">Сбоку (YZ — уровень Z)</button>
+          <button data-view="front" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">Спереди (XZ)</button>
+          <button data-view="top" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">Сверху (XY)</button>
+          <button data-view="gost" class="view-btn px-2.5 py-1.5 rounded-lg text-xs font-medium border border-[var(--border)] transition">Схема ГОСТ</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+      <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 flex flex-col">
+        <div class="relative w-full" style="height: 500px;">
+          <canvas id="kinCanvas" class="w-full h-full rounded-lg cursor-grab active:cursor-grabbing block"></canvas>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-2 pt-2 mt-1 border-t border-[var(--card-border)] text-xs text-[var(--muted-foreground)]">
+          <div class="flex flex-wrap items-center gap-3">
+            <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-1 bg-sky-500"></span>1. Вблизи (4т)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-1 bg-emerald-500"></span>2. По центру (4т)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="inline-block w-3 h-1 bg-amber-500"></span>3. С краю (4т)</span>
+            <span class="inline-flex items-center gap-1.5"><span class="inline-block w-2.5 h-2.5 rounded-full bg-rose-500"></span>Удар на Z = 105 мм</span>
+          </div>
+          <div class="flex items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+              <input id="chkTrails" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Шлейф дуги</span>
+            </label>
+            <button id="btnClearTrails" class="px-2 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--content)] text-xs">Сброс шлейфа</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lg:col-span-4 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Цикл «4-4-4» и тяги</h2>
+            <span class="text-xs font-mono text-[var(--muted-foreground)]">Локти −108°…+32°</span>
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span>Амплитуда «Паровозика» влево–вправо</span>
+              <span id="valSwingAmp" class="font-mono font-semibold">±34°</span>
+            </div>
+            <input id="rngSwingAmp" type="range" min="18" max="42" step="1" value="34" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span>Подъём локтей в краях маха (отрыв вверх)</span>
+              <span id="valEdgeLift" class="font-mono font-semibold">+34°</span>
+            </div>
+            <input id="rngEdgeLift" type="range" min="12" max="46" step="1" value="34" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--card-border)]">
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-xs">
+                <span>Плечи i₂,₃</span>
+                <span id="valRatioShoulder" class="font-mono">1.00</span>
+              </div>
+              <input id="rngRatioShoulder" type="range" min="0.85" max="1.35" step="0.05" value="1.00" class="w-full accent-[var(--primary)]" />
+            </div>
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-xs">
+                <span>Локти i₄,₅</span>
+                <span id="valRatioElbow" class="font-mono">1.10</span>
+              </div>
+              <input id="rngRatioElbow" type="range" min="0.95" max="1.50" step="0.05" value="1.10" class="w-full accent-[var(--primary)]" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1 border-t border-[var(--card-border)] items-center">
+            <div class="space-y-0.5">
+              <div class="flex justify-between text-xs">
+                <span>Темп</span>
+                <span id="valSpeed" class="font-mono">0.85 Гц</span>
+              </div>
+              <input id="rngSpeed" type="range" min="0.30" max="1.40" step="0.05" value="0.85" class="w-full accent-[var(--primary)]" />
+            </div>
+            <label class="inline-flex items-center gap-1.5 text-xs cursor-pointer pt-1">
+              <input id="chkHoldZ" type="checkbox" checked class="accent-[var(--primary)]" />
+              <span>Держать Z = 105 мм разгибом локтя</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 space-y-1.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-[var(--muted-foreground)]">Углы звеньев M1–M5</h2>
+            <div class="flex gap-1">
+              <button data-zone-jump="-8" class="zone-jump px-1.5 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--content)] text-xs">Близ</button>
+              <button data-zone-jump="20" class="zone-jump px-1.5 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--content)] text-xs">Центр</button>
+              <button data-zone-jump="50" class="zone-jump px-1.5 py-0.5 rounded border border-[var(--border)] hover:bg-[var(--content)] text-xs">Край</button>
+            </div>
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span><strong class="text-amber-500">M1</strong> Ось плеч O₀ (поперёк тела −12°…+68°)</span>
+              <span id="lblM1" class="font-mono">O₀: −8°</span>
+            </div>
+            <input id="srvM1" type="range" min="-12" max="68" step="1" value="-8" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span><strong class="text-amber-500">M2</strong> Плечо Л (−40° внутрь … +125° наружу)</span>
+              <span id="lblM2" class="font-mono">0°</span>
+            </div>
+            <input id="srvM2" type="range" min="-40" max="125" step="1" value="0" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span><strong class="text-amber-500">M3</strong> Плечо П (−40° внутрь … +125° наружу)</span>
+              <span id="lblM3" class="font-mono">0°</span>
+            </div>
+            <input id="srvM3" type="range" min="-40" max="125" step="1" value="0" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span><strong class="text-amber-500">M4</strong> Локоть Л (разгиб −108° … +32°)</span>
+              <span id="lblM4" class="font-mono">J2_L: −13°</span>
+            </div>
+            <input id="srvM4" type="range" min="-108" max="32" step="1" value="-13" class="w-full accent-[var(--primary)]" />
+          </div>
+
+          <div class="space-y-0.5">
+            <div class="flex justify-between text-xs">
+              <span><strong class="text-amber-500">M5</strong> Локоть П (разгиб −108° … +32°)</span>
+              <span id="lblM5" class="font-mono">J2_R: −13°</span>
+            </div>
+            <input id="srvM5" type="range" min="-108" max="32" step="1" value="-13" class="w-full accent-[var(--primary)]" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 overflow-x-auto">
+      <table class="w-full text-left border-collapse text-xs min-w-[640px]">
+        <thead>
+          <tr class="border-b border-[var(--card-border)] text-[var(--muted-foreground)]">
+            <th class="py-1.5 pr-3 font-semibold">Зона поперёк тела</th>
+            <th class="py-1.5 pr-3 font-semibold">Такты</th>
+            <th class="py-1.5 pr-3 font-semibold">Угол оси O₀ (M1)</th>
+            <th class="py-1.5 pr-3 font-semibold">Разгиб локтей в ударе (M4, M5)</th>
+            <th class="py-1.5 font-semibold">Точка удара (Y, Z)</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-[var(--card-border)]">
+          <tr>
+            <td class="py-1.5 pr-3 font-semibold text-sky-400">1. Вблизи (ближний край гостя)</td>
+            <td class="py-1.5 pr-3 font-mono">4 такта</td>
+            <td class="py-1.5 pr-3 font-mono">−8°</td>
+            <td class="py-1.5 pr-3 font-mono">−13° (локоть согнут ~77°)</td>
+            <td class="py-1.5 font-mono">Y = 241 мм, <strong>Z = 105 мм</strong></td>
+          </tr>
+          <tr>
+            <td class="py-1.5 pr-3 font-semibold text-emerald-400">2. По центру (позвоночник)</td>
+            <td class="py-1.5 pr-3 font-mono">4 такта</td>
+            <td class="py-1.5 pr-3 font-mono">+20°</td>
+            <td class="py-1.5 pr-3 font-mono">−44° (средний разгиб ~134°)</td>
+            <td class="py-1.5 font-mono">Y = 370 мм, <strong>Z = 105 мм</strong></td>
+          </tr>
+          <tr>
+            <td class="py-1.5 pr-3 font-semibold text-amber-400">3. С краю / снаружи (дальний бок)</td>
+            <td class="py-1.5 pr-3 font-mono">4 такта</td>
+            <td class="py-1.5 pr-3 font-mono">+50°</td>
+            <td class="py-1.5 pr-3 font-mono"><strong>−93° (полный разгиб в линию!)</strong></td>
+            <td class="py-1.5 font-mono">Y = 434 мм, <strong>Z = 105 мм</strong></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DEG = Math.PI / 180;
+      const RAD = 180 / Math.PI;
+      const canvas = document.getElementById('kinCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const ZONES = [
+        { name: '1. ВБЛИЗИ', alphaDeg: -8, yBand: 241, col: '#0ea5e9' },
+        { name: '2. ПО ЦЕНТРУ', alphaDeg: 20, yBand: 370, col: '#10b981' },
+        { name: '3. С КРАЮ', alphaDeg: 50, yBand: 434, col: '#f59e0b' }
+      ];
+      const ZONE_SEQ = [0, 1, 2, 1];
+
+      const state = {
+        mode: 'parovozik_444', view: '3d', t: 0, freq: 0.85, swingAmpDeg: 34, edgeLiftDeg: 34,
+        ratioShoulder: 1.00, ratioElbow: 1.10, holdZ: true, showTrails: true,
+        cmd: { alpha0: -8, outL: 0, outR: 0, elbowL: -13, elbowR: -13 },
+        activeZoneIdx: 0, activeBeat: 1,
+        camYaw: -42 * DEG, camPitch: 19 * DEG, dragging: false, lastX: 0, lastY: 0,
+        trailWristL: [], trailWristR: [], impacts: [], prevInStrikeL: false, prevInStrikeR: false
+      };
+
+      const GEO = { Z0: 490, W_HALF: 170, COL_HALF_X: 52, COL_Y_BACK: -145, COL_Y_FRONT: -70, L1: 280, L2: 300, TARGET_Z: 105, MID_ALPHA0_DEG: 22, MID_OUT_DEG: 43, MID_ELBOW_DEG: -42 };
+
+      function elbowStrikeDegForAlpha(alphaDeg) {
+        const a = alphaDeg * DEG;
+        const elbowZ = GEO.Z0 - GEO.L1 * Math.cos(a);
+        const sinWorld = Math.max(-0.96, Math.min(0.90, (GEO.TARGET_Z - elbowZ) / GEO.L2));
+        return Math.max(-108, Math.min(30, (Math.asin(sinWorld) - a) * RAD));
+      }
+
+      function solveFourBarAuto(Ax, Ay, Bx, By, r1, r2, phi1Mid, phi2Mid, deltaPhi1) {
+        const C0x = Ax + r1 * Math.cos(phi1Mid), C0y = Ay + r1 * Math.sin(phi1Mid);
+        const D0x = Bx + r2 * Math.cos(phi2Mid), D0y = By + r2 * Math.sin(phi2Mid);
+        const Lrod = Math.hypot(D0x - C0x, D0y - C0y);
+
+        function evalBranch(phi1, sign) {
+          const Cx = Ax + r1 * Math.cos(phi1), Cy = Ay + r1 * Math.sin(phi1);
+          const ux = Cx - Bx, uy = Cy - By;
+          let u = Math.hypot(ux, uy);
+          if (u < 1e-5) u = 1e-5;
+          const uc = Math.max(Math.abs(Lrod - r2) + 0.4, Math.min(Lrod + r2 - 0.4, u));
+          const a = (r2 * r2 - Lrod * Lrod + uc * uc) / (2 * uc);
+          const h = Math.sqrt(Math.max(0, r2 * r2 - a * a));
+          const ex = ux / u, ey = uy / u;
+          const Dx = Bx + a * ex - ey * sign * h, Dy = By + a * ey + ex * sign * h;
+          return { Cx, Cy, Dx, Dy, phi2: Math.atan2(Dy - By, Dx - Bx) };
+        }
+
+        const testPos = evalBranch(phi1Mid, 1), testNeg = evalBranch(phi1Mid, -1);
+        const branchSign = Math.hypot(testPos.Dx - D0x, testPos.Dy - D0y) <= Math.hypot(testNeg.Dx - D0x, testNeg.Dy - D0y) ? 1 : -1;
+        const maxCrankRad = r1 > r2 ? Math.asin((r2 / r1) * 0.96) : 84 * DEG;
+        const safeDelta = Math.max(-maxCrankRad, Math.min(maxCrankRad, deltaPhi1));
+        const res = evalBranch(phi1Mid + safeDelta, branchSign);
+
+        let dPhi2 = res.phi2 - phi2Mid;
+        while (dPhi2 > Math.PI) dPhi2 -= 2 * Math.PI;
+        while (dPhi2 < -Math.PI) dPhi2 += 2 * Math.PI;
+        return { A: { x: Ax, y: Ay }, B: { x: Bx, y: By }, C: { x: res.Cx, y: res.Cy }, D: { x: res.Dx, y: res.Dy }, deltaPhi2: dPhi2 };
+      }
+
+      function combo2(origin, e1, e2, c1, c2) {
+        return { x: origin.x + e1.x * c1 + e2.x * c2, y: origin.y + e1.y * c1 + e2.y * c2, z: origin.z + e1.z * c1 + e2.z * c2 };
+      }
+
+      function computeKinematics() {
+        const Ax1 = -82, Ay1 = 365, Bx1 = 0, By1 = GEO.Z0;
+        const psi1 = Math.atan2(By1 - Ay1, Bx1 - Ax1);
+        const i1 = 1.30, r1_m1 = 22, r2_m1 = r1_m1 * i1;
+        const cmdAlpha0 = Math.max(-12, Math.min(68, state.cmd.alpha0));
+        const fb1 = solveFourBarAuto(Ax1, Ay1, Bx1, By1, r1_m1, r2_m1, psi1 - 90 * DEG, psi1 - 90 * DEG, -(cmdAlpha0 - GEO.MID_ALPHA0_DEG) * i1 * DEG);
+        const alpha0 = GEO.MID_ALPHA0_DEG * DEG - fb1.deltaPhi2;
+
+        const linkT1 = { A: { x: 0, y: fb1.A.x, z: fb1.A.y }, B: { x: 0, y: fb1.B.x, z: fb1.B.y }, C: { x: 0, y: fb1.C.x, z: fb1.C.y }, D: { x: 0, y: fb1.D.x, z: fb1.D.y } };
+        const ex0 = { x: 1, y: 0, z: 0 }, ey0 = { x: 0, y: Math.cos(alpha0), z: Math.sin(alpha0) }, ez0 = { x: 0, y: -Math.sin(alpha0), z: Math.cos(alpha0) };
+        const originO0 = { x: 0, y: 0, z: GEO.Z0 };
+
+        const iSh = state.ratioShoulder;
+        const r1_sh = 23 / Math.sqrt(iSh), r2_sh = 23 * Math.sqrt(iSh);
+        const cmdOutL = Math.max(-40, Math.min(125, state.cmd.outL)), cmdOutR = Math.max(-40, Math.min(125, state.cmd.outR));
+
+        const psiL = Math.atan2(-22, -GEO.W_HALF + 72);
+        const fb2L = solveFourBarAuto(-72, 22, -GEO.W_HALF, 0, r1_sh, r2_sh, psiL - 90 * DEG, psiL - 90 * DEG, -(cmdOutL - GEO.MID_OUT_DEG) * iSh * DEG);
+        const outL = GEO.MID_OUT_DEG * DEG - fb2L.deltaPhi2, betaL = -outL;
+
+        const psiR = Math.atan2(-22, GEO.W_HALF - 72);
+        const fb2R = solveFourBarAuto(72, 22, GEO.W_HALF, 0, r1_sh, r2_sh, psiR + 90 * DEG, psiR + 90 * DEG, (cmdOutR - GEO.MID_OUT_DEG) * iSh * DEG);
+        const outR = GEO.MID_OUT_DEG * DEG + fb2R.deltaPhi2, betaR = outR;
+
+        const mapFrontal = (pt) => combo2(originO0, ex0, ez0, pt.x, pt.y);
+        const linkT2 = { A: mapFrontal(fb2L.A), B: mapFrontal(fb2L.B), C: mapFrontal(fb2L.C), D: mapFrontal(fb2L.D) };
+        const linkT3 = { A: mapFrontal(fb2R.A), B: mapFrontal(fb2R.B), C: mapFrontal(fb2R.C), D: mapFrontal(fb2R.D) };
+
+        const iEl = state.ratioElbow;
+        const r1_el = 22 / Math.sqrt(iEl), r2_el = 22 * Math.sqrt(iEl);
+
+        function buildVerticalArm(shoulder3, betaRight, outRad, cmdElbowDeg) {
+          const sb = Math.sin(betaRight), cb = Math.cos(betaRight);
+          const ez1 = { x: -sb * ex0.x + cb * ez0.x, y: -sb * ex0.y + cb * ez0.y, z: -sb * ex0.z + cb * ez0.z };
+          const ey1 = ey0;
+          const B_y = 0, B_z = -GEO.L1, A_y = 24, A_z = -55;
+          const psiEl = Math.atan2(B_z - A_z, B_y - A_y);
+          const clampedEl = Math.max(-108, Math.min(32, cmdElbowDeg));
+          const fbEl = solveFourBarAuto(A_y, A_z, B_y, B_z, r1_el, r2_el, psiEl + 90 * DEG, psiEl + 90 * DEG, (clampedEl - GEO.MID_ELBOW_DEG) * iEl * DEG);
+          const theta2 = GEO.MID_ELBOW_DEG * DEG + fbEl.deltaPhi2;
+          const mapSag = (y, z) => combo2(shoulder3, ey1, ez1, y, z);
+
+          return {
+            shoulder: shoulder3,
+            elbow: mapSag(B_y, B_z),
+            wrist: mapSag(B_y + GEO.L2 * Math.cos(theta2), B_z + GEO.L2 * Math.sin(theta2)),
+            linkage: { A: mapSag(fbEl.A.x, fbEl.A.y), B: mapSag(fbEl.B.x, fbEl.B.y), C: mapSag(fbEl.C.x, fbEl.C.y), D: mapSag(fbEl.D.x, fbEl.D.y) },
+            outDeg: outRad * RAD,
+            elbowDeg: theta2 * RAD
+          };
+        }
+
+        return {
+          alpha0Deg: alpha0 * RAD,
+          beamCorners: [mapFrontal({ x: -185, y: -12 }), mapFrontal({ x: 185, y: -12 }), mapFrontal({ x: 185, y: 42 }), mapFrontal({ x: -185, y: 42 })],
+          linkT1, linkT2, linkT3,
+          leftArm: buildVerticalArm(linkT2.B, betaL, outL, state.cmd.elbowL),
+          rightArm: buildVerticalArm(linkT3.B, betaR, outR, state.cmd.elbowR)
+        };
+      }
+
+      function getPalette() {
+        return {
+          fg: '#f1f5f9', muted: '#94a3b8', border: '#334155', grid: 'rgba(148,163,184,0.14)',
+          colFill: 'rgba(100,116,139,0.28)', colStroke: '#94a3b8',
+          benchFill: 'rgba(30,41,59,0.55)', guestFill: 'rgba(148,163,184,0.14)', steamFill: 'rgba(245,158,11,0.11)',
+          linkMain: '#e2e8f0', armLeft: '#0ea5e9', armRight: '#10b981', strikeColor: '#f43f5e',
+          servoFill: 'rgba(245,158,11,0.25)', servoStroke: '#f59e0b', rodStroke: '#34d399', jointFill: '#0f172a', hatch: '#94a3b8'
+        };
+      }
+
+      function makeProjector(w, h) {
+        if (state.view === 'front') { const sc = Math.min(w / 1280, h / 940); return (p) => ({ x: w * 0.5 + p.x * sc, y: h * 0.86 - p.z * sc, depth: p.y }); }
+        if (state.view === 'side') { const sc = Math.min(w / 940, h / 860); return (p) => ({ x: w * 0.28 + p.y * sc, y: h * 0.85 - p.z * sc, depth: -p.x }); }
+        if (state.view === 'top') { const sc = Math.min(w / 1260, h / 840); return (p) => ({ x: w * 0.5 + p.x * sc, y: h * 0.72 - p.y * sc, depth: p.z }); }
+        const sc = Math.min(w / 1180, h / 880), cx = w * 0.49, cy = h * 0.64;
+        const cyaw = Math.cos(state.camYaw), syaw = Math.sin(state.camYaw), cpitch = Math.cos(state.camPitch), spitch = Math.sin(state.camPitch);
+        return (p) => {
+          const px = p.x, py = p.y - 160, pz = p.z - 285;
+          const x1 = px * cyaw - py * syaw, y1 = px * syaw + py * cyaw;
+          const z2 = pz * cpitch - y1 * spitch, depth = pz * spitch + y1 * cpitch;
+          const persp = 1 / (1 + depth * 0.00022);
+          return { x: cx + x1 * sc * persp, y: cy - z2 * sc * persp, depth };
+        };
+      }
+
+      function drawBox3D(proj, x1, x2, y1, y2, z1, z2, fill, stroke) {
+        const faces = [
+          [{ x: x1, y: y2, z: z1 }, { x: x2, y: y2, z: z1 }, { x: x2, y: y2, z: z2 }, { x: x1, y: y2, z: z2 }],
+          [{ x: x1, y: y1, z: z1 }, { x: x2, y: y1, z: z1 }, { x: x2, y: y1, z: z2 }, { x: x1, y: y1, z: z2 }],
+          [{ x: x1, y: y1, z: z1 }, { x: x1, y: y2, z: z1 }, { x: x1, y: y2, z: z2 }, { x: x1, y: y1, z: z2 }],
+          [{ x: x2, y: y1, z: z1 }, { x: x2, y: y2, z: z1 }, { x: x2, y: y2, z: z2 }, { x: x2, y: y1, z: z2 }],
+          [{ x: x1, y: y1, z: z2 }, { x: x2, y: y1, z: z2 }, { x: x2, y: y2, z: z2 }, { x: x1, y: y2, z: z2 }]
+        ];
+        ctx.save();
+        for (const f of faces) {
+          ctx.beginPath(); f.forEach((pt, idx) => { const p = proj(pt); if (idx === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+          ctx.closePath(); ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = stroke; ctx.lineWidth = 1.5; ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawColumnAndConsole(proj, pal) {
+        drawBox3D(proj, -GEO.COL_HALF_X, GEO.COL_HALF_X, GEO.COL_Y_BACK, GEO.COL_Y_FRONT, 0, 514, pal.colFill, pal.colStroke);
+        drawBox3D(proj, -42, 42, GEO.COL_Y_FRONT, 14, 468, 512, pal.benchFill, pal.linkMain);
+        const baseC = proj({ x: 0, y: (GEO.COL_Y_BACK + GEO.COL_Y_FRONT) * 0.5, z: 0 });
+        drawGroundHatch2D(baseC.x, baseC.y, 64, 'bottom', pal, 'Стойка (0 DOF)');
+      }
+
+      function drawGroundHatch2D(x, y, width, dir, pal, label) {
+        ctx.save(); ctx.translate(x, y); if (dir === 'left') ctx.rotate(-Math.PI / 2);
+        const hw = width / 2;
+        ctx.beginPath(); ctx.moveTo(-hw, 0); ctx.lineTo(hw, 0); ctx.lineWidth = 2.6; ctx.strokeStyle = pal.fg; ctx.stroke();
+        ctx.beginPath(); for (let sx = -hw + 4; sx <= hw; sx += 7) { ctx.moveTo(sx, 0); ctx.lineTo(sx - 6, 10); }
+        ctx.lineWidth = 1.5; ctx.strokeStyle = pal.hatch; ctx.stroke(); ctx.restore();
+        if (label) { ctx.save(); ctx.font = '600 12px sans-serif'; ctx.fillStyle = pal.muted; ctx.textAlign = 'center'; ctx.fillText(label, x, y + 24); ctx.restore(); }
+      }
+
+      function drawLinkageProjected(proj, lk, servoLabel, rodLabel, pal) {
+        const A = proj(lk.A), B = proj(lk.B), C = proj(lk.C), D = proj(lk.D);
+        const angAB = Math.atan2(B.y - A.y, B.x - A.x);
+        ctx.save(); ctx.translate(A.x, A.y); ctx.rotate(angAB);
+        ctx.fillStyle = pal.servoFill; ctx.strokeStyle = pal.servoStroke; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(-20, -10, 32, 20, 4); ctx.fill(); ctx.stroke(); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(A.x, A.y); ctx.lineTo(C.x, C.y); ctx.strokeStyle = pal.servoStroke; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(B.x, B.y); ctx.lineTo(D.x, D.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 3; ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(C.x, C.y); ctx.lineTo(D.x, D.y); ctx.strokeStyle = pal.rodStroke; ctx.lineWidth = 2.6; ctx.stroke();
+        const mx = (C.x + D.x) * 0.5, my = (C.y + D.y) * 0.5;
+        ctx.beginPath(); ctx.arc(mx, my, 3, 0, Math.PI * 2); ctx.fillStyle = pal.rodStroke; ctx.fill();
+        for (const pt of [C, D]) { ctx.beginPath(); ctx.arc(pt.x, pt.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = pal.jointFill; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = pal.rodStroke; ctx.stroke(); }
+        ctx.beginPath(); ctx.arc(A.x, A.y, 3.8, 0, Math.PI * 2); ctx.fillStyle = pal.servoStroke; ctx.fill();
+        ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = pal.servoStroke; ctx.fillText(servoLabel, A.x - 10, A.y - 13);
+        if (rodLabel) { ctx.font = '600 12px sans-serif'; ctx.fillStyle = pal.rodStroke; ctx.fillText(rodLabel, mx + 5, my - 5); }
+      }
+
+      function drawHingeNode(pt, radius, strokeColor, pal, label) {
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, radius, 0, Math.PI * 2); ctx.fillStyle = pal.jointFill; ctx.fill(); ctx.lineWidth = 2.8; ctx.strokeStyle = strokeColor; ctx.stroke();
+        ctx.beginPath(); ctx.arc(pt.x, pt.y, 2.8, 0, Math.PI * 2); ctx.fillStyle = strokeColor; ctx.fill();
+        if (label) { ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = pal.fg; ctx.fillText(label, pt.x + radius + 5, pt.y + 3); }
+      }
+
+      function drawGostSchematic(w, h, kin, pal) {
+        const midX = w * 0.48;
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(midX, 16); ctx.lineTo(midX, h - 16); ctx.strokeStyle = pal.border; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = pal.fg;
+        ctx.fillText('А. Спереди (XZ): плечи −40°…+125°', 14, 24);
+        ctx.fillText('Б. Сбоку (YZ): 3 зоны поперёк тела на Z = 105 мм', midX + 14, 24);
+
+        const sc1 = Math.min((midX - 28) / 1020, (h - 80) / 900), ox1 = midX * 0.5, oy1 = h * 0.88;
+        const pFront = (p3) => ({ x: ox1 + p3.x * sc1, y: oy1 - p3.z * sc1 });
+        const cTL = pFront({ x: -GEO.COL_HALF_X, z: 514 }), cBR = pFront({ x: GEO.COL_HALF_X, z: 0 });
+        ctx.save(); ctx.setLineDash([5, 3]); ctx.fillStyle = pal.colFill; ctx.strokeStyle = pal.colStroke; ctx.lineWidth = 1.6;
+        ctx.fillRect(cTL.x, cTL.y, cBR.x - cTL.x, cBR.y - cTL.y); ctx.strokeRect(cTL.x, cTL.y, cBR.x - cTL.x, cBR.y - cTL.y); ctx.restore();
+
+        const sL0 = pFront(kin.leftArm.shoulder), sR0 = pFront(kin.rightArm.shoulder);
+        ctx.beginPath(); ctx.moveTo(sL0.x, sL0.y); ctx.lineTo(sR0.x, sR0.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 5; ctx.stroke();
+        drawLinkageProjected(pFront, kin.linkT2, 'M2', 'T2', pal);
+        drawLinkageProjected(pFront, kin.linkT3, 'M3', 'T3', pal);
+        for (const [arm, col, j1Tag, j2Tag] of [[kin.leftArm, pal.armLeft, 'J1_L', 'J2_L'], [kin.rightArm, pal.armRight, 'J1_R', 'J2_R']]) {
+          const s = pFront(arm.shoulder), e = pFront(arm.elbow), wr = pFront(arm.wrist);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(wr.x, wr.y); ctx.strokeStyle = col; ctx.lineWidth = 4.5; ctx.lineCap = 'round'; ctx.stroke();
+          drawHingeNode(s, 7, col, pal, j1Tag); drawHingeNode(e, 6, col, pal, j2Tag);
+        }
+
+        const rightW = w - midX, sc2 = Math.min((rightW - 36) / 760, (h - 80) / 840), ox2 = midX + rightW * 0.28, oy2 = h * 0.88;
+        const pSide = (p3) => ({ x: ox2 + p3.y * sc2, y: oy2 - p3.z * sc2 });
+        const lv1 = pSide({ y: 140, z: GEO.TARGET_Z }), lv2 = pSide({ y: 520, z: GEO.TARGET_Z });
+        ctx.save(); ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(lv1.x, lv1.y); ctx.lineTo(lv2.x, lv2.y); ctx.strokeStyle = pal.strikeColor; ctx.lineWidth = 1.8; ctx.stroke(); ctx.restore();
+        for (const zInfo of ZONES) { const zp = pSide({ y: zInfo.yBand, z: GEO.TARGET_Z }); ctx.beginPath(); ctx.arc(zp.x, zp.y, 4.5, 0, Math.PI * 2); ctx.fillStyle = zInfo.col; ctx.fill(); }
+
+        const sTL = pSide({ y: GEO.COL_Y_BACK, z: 514 }), sBR = pSide({ y: GEO.COL_Y_FRONT, z: 0 });
+        ctx.fillStyle = pal.colFill; ctx.strokeStyle = pal.colStroke; ctx.lineWidth = 2; ctx.fillRect(sTL.x, sTL.y, sBR.x - sTL.x, sBR.y - sTL.y); ctx.strokeRect(sTL.x, sTL.y, sBR.x - sTL.x, sBR.y - sTL.y);
+        const kTL = pSide({ y: GEO.COL_Y_FRONT, z: 512 }), kBR = pSide({ y: 14, z: 468 });
+        ctx.fillStyle = pal.benchFill; ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 2; ctx.fillRect(kTL.x, kTL.y, kBR.x - kTL.x, kBR.y - kTL.y); ctx.strokeRect(kTL.x, kTL.y, kBR.x - kTL.x, kBR.y - kTL.y);
+
+        drawLinkageProjected(pSide, kin.linkT1, 'M1', 'T1', pal);
+        const arm = kin.leftArm, sS = pSide(arm.shoulder), eS = pSide(arm.elbow), wS = pSide(arm.wrist);
+        ctx.beginPath(); ctx.moveTo(sS.x, sS.y); ctx.lineTo(eS.x, eS.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+        drawLinkageProjected(pSide, arm.linkage, 'M4/5', 'T4/5', pal);
+        ctx.beginPath(); ctx.moveTo(eS.x, eS.y); ctx.lineTo(wS.x, wS.y); ctx.strokeStyle = pal.armLeft; ctx.lineWidth = 4.8; ctx.lineCap = 'round'; ctx.stroke();
+        drawHingeNode(pSide({ y: 0, z: GEO.Z0 }), 7.5, pal.linkMain, pal, 'O₀');
+        drawHingeNode(eS, 6.5, pal.armLeft, pal, 'J2 (−108°..+32°)');
+      }
+
+      function render() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(300, rect.width), h = Math.max(300, rect.height);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) { canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr); }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+
+        const pal = getPalette(), kin = computeKinematics();
+        const strikeZ = GEO.TARGET_Z + 18;
+        const isStrikeMode = (state.mode === 'parovozik_444' || state.mode === 'parovozik_fixed' || state.mode === 'one_point');
+        const inStrikeL = kin.leftArm.wrist.z <= strikeZ && isStrikeMode;
+        const inStrikeR = kin.rightArm.wrist.z <= strikeZ && isStrikeMode;
+        if (inStrikeL && !state.prevInStrikeL) state.impacts.push({ pt: { ...kin.leftArm.wrist }, life: 1.0 });
+        if (inStrikeR && !state.prevInStrikeR) state.impacts.push({ pt: { ...kin.rightArm.wrist }, life: 1.0 });
+        state.prevInStrikeL = inStrikeL; state.prevInStrikeR = inStrikeR;
+
+        if (state.showTrails) {
+          state.trailWristL.push({ ...kin.leftArm.wrist }); state.trailWristR.push({ ...kin.rightArm.wrist });
+          if (state.trailWristL.length > 90) state.trailWristL.shift();
+          if (state.trailWristR.length > 90) state.trailWristR.shift();
+        }
+
+        const zCur = ZONES[state.activeZoneIdx], badgeZone = document.getElementById('badgeZone');
+        if (state.mode === 'parovozik_444') { badgeZone.textContent = `Зона: ${zCur.name} (Такт ${state.activeBeat}/4)`; badgeZone.style.color = zCur.col; }
+        else if (state.mode === 'one_point') { badgeZone.textContent = 'Режим: Удары в 1 точку (X=0)'; badgeZone.style.color = pal.strikeColor; }
+        else if (state.mode === 'steam_scoop') { badgeZone.textContent = 'Режим: Забор пара сверху'; badgeZone.style.color = pal.servoStroke; }
+        else { badgeZone.textContent = state.mode === 'manual' ? 'Режим: Ручная проверка' : 'Режим: Паровозик на месте'; badgeZone.style.color = pal.fg; }
+
+        const meanY = Math.round((kin.leftArm.wrist.y + kin.rightArm.wrist.y) * 0.5);
+        const minZ = Math.round(Math.min(kin.leftArm.wrist.z, kin.rightArm.wrist.z));
+        const maxZ = Math.round(Math.max(kin.leftArm.wrist.z, kin.rightArm.wrist.z));
+        document.getElementById('badgeStrikeY').textContent = `Вылет Y: ${meanY} мм`;
+        document.getElementById('badgeWristZ').textContent = state.mode === 'steam_scoop' ? `Высота Z: ${maxZ} мм` : `Уровень Z: ${minZ}..${maxZ} мм`;
+
+        const fmtSh = (deg) => { const r = Math.round(deg); return r < 0 ? `${r}° (внутрь)` : (r > 0 ? `+${r}° (наружу)` : '0°'); };
+        document.getElementById('lblM1').textContent = `O₀: ${Math.round(kin.alpha0Deg)}°`;
+        document.getElementById('lblM2').textContent = fmtSh(kin.leftArm.outDeg);
+        document.getElementById('lblM3').textContent = fmtSh(kin.rightArm.outDeg);
+        document.getElementById('lblM4').textContent = `J2_L: ${Math.round(kin.leftArm.elbowDeg)}°`;
+        document.getElementById('lblM5').textContent = `J2_R: ${Math.round(kin.rightArm.elbowDeg)}°`;
+
+        if (state.view === 'gost') { drawGostSchematic(w, h, kin, pal); return; }
+
+        const proj = makeProjector(w, h);
+        ctx.save(); ctx.strokeStyle = pal.grid; ctx.lineWidth = 1;
+        for (let gx = -540; gx <= 540; gx += 90) { const p1 = proj({ x: gx, y: -150, z: 0 }), p2 = proj({ x: gx, y: 560, z: 0 }); ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+        for (let gy = -100; gy <= 560; gy += 100) { const p1 = proj({ x: -540, y: gy, z: 0 }), p2 = proj({ x: 540, y: gy, z: 0 }); ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke(); }
+        ctx.beginPath();
+        for (let i = 0; i <= 48; i++) { const ang = (i / 48) * Math.PI * 2, gp = proj({ x: 460 * Math.cos(ang), y: 340 + 150 * Math.sin(ang), z: GEO.TARGET_Z }); if (i === 0) ctx.moveTo(gp.x, gp.y); else ctx.lineTo(gp.x, gp.y); }
+        ctx.closePath(); ctx.fillStyle = pal.guestFill; ctx.fill(); ctx.setLineDash([5, 4]); ctx.strokeStyle = pal.border; ctx.stroke(); ctx.restore();
+
+        ZONES.forEach((zInfo, idx) => {
+          const isAct = (state.mode === 'parovozik_444' && state.activeZoneIdx === idx);
+          const pA = proj({ x: -410, y: zInfo.yBand, z: GEO.TARGET_Z }), pB = proj({ x: 410, y: zInfo.yBand, z: GEO.TARGET_Z });
+          ctx.save(); ctx.beginPath(); ctx.moveTo(pA.x, pA.y); ctx.lineTo(pB.x, pB.y);
+          ctx.strokeStyle = zInfo.col; ctx.globalAlpha = isAct ? 0.95 : 0.35; ctx.lineWidth = isAct ? 3.5 : 1.6;
+          if (!isAct) ctx.setLineDash([5, 4]); ctx.stroke();
+          if (state.view === 'side') {
+            ctx.beginPath(); ctx.arc(pA.x, pA.y, isAct ? 6 : 4, 0, Math.PI * 2); ctx.fillStyle = zInfo.col; ctx.globalAlpha = 1; ctx.fill();
+            ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = zInfo.col; ctx.textAlign = 'center'; ctx.fillText(zInfo.name.split(' ')[1], pA.x, pA.y + 18);
+          } else if (state.view === 'top' || state.view === '3d') {
+            ctx.font = (isAct ? 'bold ' : '') + '12px sans-serif'; ctx.fillStyle = zInfo.col; ctx.globalAlpha = isAct ? 1 : 0.7; ctx.fillText(zInfo.name, pB.x + 6, pB.y + 4);
+          }
+          ctx.restore();
+        });
+
+        if (state.view === 'side') {
+          const l1 = proj({ x: 0, y: 150, z: GEO.TARGET_Z }), l2 = proj({ x: 0, y: 540, z: GEO.TARGET_Z });
+          ctx.save(); ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(l1.x, l1.y); ctx.lineTo(l2.x, l2.y); ctx.strokeStyle = pal.strikeColor; ctx.lineWidth = 1.8; ctx.stroke();
+          ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = pal.strikeColor; ctx.textAlign = 'right'; ctx.fillText('Единый уровень парения Z = 105 мм', l2.x, l2.y - 8); ctx.restore();
+        }
+
+        if (state.mode === 'one_point') {
+          const tgt = proj({ x: 0, y: 310, z: GEO.TARGET_Z });
+          ctx.save(); ctx.beginPath(); ctx.arc(tgt.x, tgt.y, 16, 0, Math.PI * 2); ctx.setLineDash([4, 3]); ctx.strokeStyle = pal.strikeColor; ctx.lineWidth = 2; ctx.stroke();
+          ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = pal.strikeColor; ctx.textAlign = 'center'; ctx.fillText('Цель: 1 точка (X = 0)', tgt.x, tgt.y + 30); ctx.restore();
+        }
+
+        for (let i = state.impacts.length - 1; i >= 0; i--) {
+          const imp = state.impacts[i], ip = proj(imp.pt), rad = 6 + (1 - imp.life) * 20;
+          ctx.save(); ctx.beginPath(); ctx.arc(ip.x, ip.y, rad, 0, Math.PI * 2); ctx.strokeStyle = pal.strikeColor; ctx.globalAlpha = imp.life * 0.85; ctx.lineWidth = 2.5; ctx.stroke();
+          ctx.beginPath(); ctx.arc(ip.x, ip.y, 4, 0, Math.PI * 2); ctx.fillStyle = pal.strikeColor; ctx.globalAlpha = imp.life; ctx.fill(); ctx.restore();
+        }
+
+        if (state.showTrails) {
+          for (const [trail, col] of [[state.trailWristL, pal.armLeft], [state.trailWristR, pal.armRight]]) {
+            if (trail.length > 2) {
+              ctx.save(); ctx.beginPath(); trail.forEach((pt, idx) => { const tp = proj(pt); if (idx === 0) ctx.moveTo(tp.x, tp.y); else ctx.lineTo(tp.x, tp.y); });
+              ctx.strokeStyle = col; ctx.globalAlpha = 0.65; ctx.lineWidth = 2.4; ctx.stroke(); ctx.restore();
+            }
+          }
+        }
+
+        drawColumnAndConsole(proj, pal);
+        const sL = proj(kin.leftArm.shoulder), sR = proj(kin.rightArm.shoulder);
+        ctx.beginPath(); ctx.moveTo(sL.x, sL.y); ctx.lineTo(sR.x, sR.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 5; ctx.stroke();
+        if (state.view !== 'front') drawLinkageProjected(proj, kin.linkT1, 'M1', 'T1', pal);
+        drawHingeNode(proj({ x: 0, y: 0, z: GEO.Z0 }), 7.5, pal.linkMain, pal, 'O₀');
+        if (state.view !== 'side') { drawLinkageProjected(proj, kin.linkT2, 'M2', 'T2', pal); drawLinkageProjected(proj, kin.linkT3, 'M3', 'T3', pal); }
+
+        const armsToDraw = [
+          { arm: kin.leftArm, col: pal.armLeft, mName: 'M4', tName: 'T4', j1: 'J1_L', j2: 'J2_L', strike: inStrikeL },
+          { arm: kin.rightArm, col: pal.armRight, mName: 'M5', tName: 'T5', j1: 'J1_R', j2: 'J2_R', strike: inStrikeR }
+        ].sort((a, b) => proj(b.arm.elbow).depth - proj(a.arm.elbow).depth);
+
+        for (const item of armsToDraw) {
+          const s = proj(item.arm.shoulder), e = proj(item.arm.elbow), wr = proj(item.arm.wrist);
+          ctx.beginPath(); ctx.moveTo(s.x, s.y); ctx.lineTo(e.x, e.y); ctx.strokeStyle = pal.linkMain; ctx.lineWidth = 5.5; ctx.lineCap = 'round'; ctx.stroke();
+          if (state.view !== 'front') drawLinkageProjected(proj, item.arm.linkage, item.mName, item.tName, pal);
+          ctx.beginPath(); ctx.moveTo(e.x, e.y); ctx.lineTo(wr.x, wr.y); ctx.strokeStyle = item.col; ctx.lineWidth = 5; ctx.lineCap = 'round'; ctx.stroke();
+          drawHingeNode(s, 7.5, item.col, pal, state.view === 'side' ? '' : item.j1);
+          drawHingeNode(e, 7, item.col, pal, item.j2);
+          ctx.beginPath(); ctx.arc(wr.x, wr.y, item.strike ? 7.5 : 5.5, 0, Math.PI * 2); ctx.fillStyle = item.strike ? pal.strikeColor : item.col; ctx.fill();
+        }
+      }
+
+      function smoothstep(x) { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); }
+
+      function updateAnimation(dt) {
+        for (let i = state.impacts.length - 1; i >= 0; i--) { state.impacts[i].life -= dt * 1.3; if (state.impacts[i].life <= 0) state.impacts.splice(i, 1); }
+        if (state.mode === 'manual') return;
+
+        state.t += dt;
+        const totalPh = state.t * 2 * Math.PI * state.freq;
+
+        if (state.mode === 'parovozik_444') {
+          const stageLen = 4 * Math.PI;
+          const rawStage = Math.max(0, Math.floor(totalPh / stageLen));
+          const seqIdx = ((rawStage % ZONE_SEQ.length) + ZONE_SEQ.length) % ZONE_SEQ.length;
+          const prevSeqIdx = (seqIdx + ZONE_SEQ.length - 1) % ZONE_SEQ.length;
+          const localPh = ((totalPh % stageLen) + stageLen) % stageLen;
+          const curZoneIdx = ZONE_SEQ[seqIdx], prevZoneIdx = ZONE_SEQ[prevSeqIdx];
+          state.activeZoneIdx = curZoneIdx;
+          state.activeBeat = Math.min(4, Math.floor(localPh / Math.PI) + 1);
+
+          const blend = smoothstep(localPh / (0.55 * Math.PI));
+          const alpha0 = ZONES[prevZoneIdx].alphaDeg + (ZONES[curZoneIdx].alphaDeg - ZONES[prevZoneIdx].alphaDeg) * blend;
+          state.cmd.alpha0 = alpha0;
+
+          const A = state.swingAmpDeg;
+          state.cmd.outL = -A * Math.sin(localPh - Math.PI * 0.5);
+          state.cmd.outR = A * Math.sin(localPh - Math.PI * 0.5);
+
+          const strikeBase = state.holdZ ? elbowStrikeDegForAlpha(alpha0) : -20;
+          const H = state.edgeLiftDeg;
+          const sL = Math.sin(localPh - 0.14), sR = Math.sin(localPh + 0.14);
+          state.cmd.elbowL = strikeBase + H * (1 - sL * sL * sL * sL);
+          state.cmd.elbowR = strikeBase + H * (1 - sR * sR * sR * sR);
+        } else if (state.mode === 'parovozik_fixed') {
+          const A = state.swingAmpDeg, strikeBase = state.holdZ ? elbowStrikeDegForAlpha(state.cmd.alpha0) : -20, H = state.edgeLiftDeg;
+          state.cmd.outL = -A * Math.sin(totalPh); state.cmd.outR = A * Math.sin(totalPh);
+          const cL = Math.cos(totalPh - 0.14), cR = Math.cos(totalPh + 0.14);
+          state.cmd.elbowL = strikeBase + H * (1 - cL * cL * cL * cL);
+          state.cmd.elbowR = strikeBase + H * (1 - cR * cR * cR * cR);
+        } else if (state.mode === 'one_point') {
+          state.cmd.alpha0 = 14;
+          const strikeBase = elbowStrikeDegForAlpha(14), H = state.edgeLiftDeg + 6;
+          state.cmd.outL = 5 - 27 * Math.cos(totalPh); state.cmd.outR = 5 + 27 * Math.cos(totalPh);
+          const pL = Math.max(0, Math.cos(totalPh)), pR = Math.max(0, -Math.cos(totalPh));
+          state.cmd.elbowL = strikeBase + H * (1 - pL * pL * pL * pL);
+          state.cmd.elbowR = strikeBase + H * (1 - pR * pR * pR * pR);
+        } else if (state.mode === 'steam_scoop') {
+          const cyc = (state.t * 0.26) % 1.0;
+          if (cyc < 0.36) {
+            const s = Math.sin((cyc / 0.36) * Math.PI * 0.5);
+            state.cmd.alpha0 = 10 + 48 * s; state.cmd.outL = 124 * s; state.cmd.outR = 124 * s;
+            state.cmd.elbowL = -20 - 52 * s; state.cmd.elbowR = -20 - 52 * s;
+          } else if (cyc < 0.64) {
+            const u = (cyc - 0.36) / 0.28, c = 0.5 * (1 + Math.cos(u * Math.PI));
+            state.cmd.alpha0 = 10 + 48 * c; state.cmd.outL = 124 * c; state.cmd.outR = 124 * c;
+            state.cmd.elbowL = -20 - 52 * c; state.cmd.elbowR = -20 - 52 * c;
+          } else {
+            const locPh = ((cyc - 0.64) / 0.36) * Math.PI * 2, A = state.swingAmpDeg, strikeBase = elbowStrikeDegForAlpha(20), c = Math.cos(locPh);
+            state.cmd.alpha0 = 20; state.cmd.outL = -A * Math.sin(locPh); state.cmd.outR = A * Math.sin(locPh);
+            state.cmd.elbowL = strikeBase + state.edgeLiftDeg * (1 - c * c * c * c);
+            state.cmd.elbowR = strikeBase + state.edgeLiftDeg * (1 - c * c * c * c);
+          }
+        }
+
+        document.getElementById('srvM1').value = Math.round(state.cmd.alpha0);
+        document.getElementById('srvM2').value = Math.round(state.cmd.outL);
+        document.getElementById('srvM3').value = Math.round(state.cmd.outR);
+        document.getElementById('srvM4').value = Math.round(state.cmd.elbowL);
+        document.getElementById('srvM5').value = Math.round(state.cmd.elbowR);
+      }
+
+      function clearTrails() { state.trailWristL = []; state.trailWristR = []; state.impacts = []; }
+
+      function syncButtons() {
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+          const active = btn.dataset.mode === state.mode;
+          btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+          btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        });
+        document.querySelectorAll('.view-btn').forEach((btn) => {
+          const active = btn.dataset.view === state.view;
+          btn.style.backgroundColor = active ? 'var(--primary)' : 'transparent';
+          btn.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        });
+      }
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => { btn.addEventListener('click', () => { state.mode = btn.dataset.mode; state.t = 0; clearTrails(); syncButtons(); }); });
+      document.querySelectorAll('.view-btn').forEach((btn) => { btn.addEventListener('click', () => { state.view = btn.dataset.view; syncButtons(); render(); }); });
+      document.querySelectorAll('.zone-jump').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const a = parseFloat(btn.dataset.zoneJump), el = elbowStrikeDegForAlpha(a);
+          state.mode = 'manual'; state.cmd = { alpha0: a, outL: 0, outR: 0, elbowL: el, elbowR: el };
+          document.getElementById('srvM1').value = Math.round(a); document.getElementById('srvM2').value = 0; document.getElementById('srvM3').value = 0;
+          document.getElementById('srvM4').value = Math.round(el); document.getElementById('srvM5').value = Math.round(el);
+          clearTrails(); syncButtons(); render();
+        });
+      });
+
+      document.getElementById('rngSwingAmp').addEventListener('input', (e) => { state.swingAmpDeg = parseFloat(e.target.value); document.getElementById('valSwingAmp').textContent = `±${state.swingAmpDeg}°`; clearTrails(); });
+      document.getElementById('rngEdgeLift').addEventListener('input', (e) => { state.edgeLiftDeg = parseFloat(e.target.value); document.getElementById('valEdgeLift').textContent = `+${state.edgeLiftDeg}°`; clearTrails(); });
+      document.getElementById('rngRatioShoulder').addEventListener('input', (e) => { state.ratioShoulder = parseFloat(e.target.value); document.getElementById('valRatioShoulder').textContent = state.ratioShoulder.toFixed(2); clearTrails(); });
+      document.getElementById('rngRatioElbow').addEventListener('input', (e) => { state.ratioElbow = parseFloat(e.target.value); document.getElementById('valRatioElbow').textContent = state.ratioElbow.toFixed(2); clearTrails(); });
+      document.getElementById('rngSpeed').addEventListener('input', (e) => { state.freq = parseFloat(e.target.value); document.getElementById('valSpeed').textContent = `${state.freq.toFixed(2)} Гц`; });
+      document.getElementById('chkHoldZ').addEventListener('change', (e) => { state.holdZ = e.target.checked; clearTrails(); });
+      document.getElementById('chkTrails').addEventListener('change', (e) => { state.showTrails = e.target.checked; if (!state.showTrails) clearTrails(); });
+      document.getElementById('btnClearTrails').addEventListener('click', clearTrails);
+
+      document.getElementById('srvM1').addEventListener('input', (e) => {
+        if (state.mode !== 'manual' && state.mode !== 'parovozik_fixed') { state.mode = 'manual'; syncButtons(); }
+        state.cmd.alpha0 = parseFloat(e.target.value);
+        if (state.mode === 'manual' && state.holdZ) {
+          const el = elbowStrikeDegForAlpha(state.cmd.alpha0);
+          state.cmd.elbowL = el; state.cmd.elbowR = el;
+          document.getElementById('srvM4').value = Math.round(el); document.getElementById('srvM5').value = Math.round(el);
+        }
+      });
+      [['srvM2', 'outL'], ['srvM3', 'outR'], ['srvM4', 'elbowL'], ['srvM5', 'elbowR']].forEach(([id, key]) => {
+        document.getElementById(id).addEventListener('input', (e) => {
+          if (state.mode !== 'manual') { state.mode = 'manual'; syncButtons(); }
+          state.cmd[key] = parseFloat(e.target.value);
+        });
+      });
+
+      canvas.addEventListener('pointerdown', (e) => { if (state.view !== '3d') return; state.dragging = true; state.lastX = e.clientX; state.lastY = e.clientY; canvas.setPointerCapture(e.pointerId); });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!state.dragging || state.view !== '3d') return;
+        state.camYaw += (e.clientX - state.lastX) * 0.007;
+        state.camPitch = Math.max(-0.2, Math.min(1.25, state.camPitch + (e.clientY - state.lastY) * 0.007));
+        state.lastX = e.clientX; state.lastY = e.clientY;
+      });
+      canvas.addEventListener('pointerup', () => { state.dragging = false; });
+
+      syncButtons();
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.max(0, Math.min(0.05, (now - lastTime) / 1000));
+        lastTime = now;
+        updateAnimation(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
